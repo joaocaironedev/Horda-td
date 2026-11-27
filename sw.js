@@ -6,7 +6,7 @@
    IMPORTANTE: sempre que alterar arquivos do jogo, aumente CACHE_VERSION.
    ===================================================================== */
 
-const CACHE_VERSION = 'v1.1.0';
+const CACHE_VERSION = 'v1.1.1';
 const CACHE_NAME = `horda-td-${CACHE_VERSION}`;
 
 const THREE_VERSION = '0.187.0';
