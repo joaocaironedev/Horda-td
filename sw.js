@@ -6,7 +6,7 @@
    IMPORTANTE: sempre que alterar arquivos do jogo, aumente CACHE_VERSION.
    ===================================================================== */
 
-const CACHE_VERSION = 'v1.0.0';
+const CACHE_VERSION = 'v1.1.0';
 const CACHE_NAME = `horda-td-${CACHE_VERSION}`;
 
 const THREE_VERSION = '0.187.0';
@@ -25,6 +25,7 @@ const CORE_ASSETS = [
   './js/config.js',
   './js/SaveManager.js',
   './js/SkinCatalog.js',
+  './js/Maps.js',
   './js/Models.js',
   './js/Engine.js',
   './js/Audio.js',

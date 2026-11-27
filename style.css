@@ -150,7 +150,7 @@ button { cursor: pointer; border: none; background: none; touch-action: manipula
 
 /* ---------- Logo ---------- */
 .logo {
-  font-size: clamp(30px, 7vh, 56px);
+  font-size: clamp(26px, 6.5vh, 52px);
   font-weight: 900;
   letter-spacing: 2px;
   text-shadow: 0 0 20px rgba(61, 139, 255, 0.6), 0 4px 0 #0a1a40;
@@ -172,7 +172,19 @@ button { cursor: pointer; border: none; background: none; touch-action: manipula
   background: radial-gradient(ellipse at 50% 40%, rgba(26, 37, 80, 0.35) 0%, rgba(11, 15, 26, 0.8) 85%);
 }
 .menu-topbar, .menu-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.menu-center { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.menu-center { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.map-selector { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.map-btn {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 14px;
+  background: var(--panel);
+  border: 2px solid var(--panel-border);
+  color: var(--muted);
+}
+.map-btn.active { border-color: var(--gold); color: #fff; box-shadow: 0 0 12px rgba(251, 191, 36, 0.35); }
 .menu-buttons { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
 .currency {
   background: var(--panel);
