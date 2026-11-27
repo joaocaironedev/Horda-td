@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <!--
+    viewport-fit=cover  -> o conteúdo ocupa a tela inteira (inclusive atrás da Dynamic Island);
+                           o CSS compensa com env(safe-area-inset-*).
+    user-scalable=no    -> impede o zoom do Safari (o zoom é feito por pinça dentro do jogo).
+  -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Horda Defense 3D</title>
+
+  <!-- PWA / iOS: rodar em tela cheia quando aberto pela Tela de Início -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0b0f1a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Horda TD" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+
+  <link rel="stylesheet" href="style.css" />
+
+  <!--
+    Import map: permite escrever  import * as THREE from 'three'  em todos os módulos.
+    Three.js r187 (0.187.0) — three.module.js importa ./three.core.js (ambos ficam no cache do SW).
+    Para usar arquivo local, troque a URL por "./lib/three.module.js" (e copie three.core.js junto).
+  -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+
+  <!-- Canvas do Three.js (o renderer é anexado aqui pelo main.js) -->
+  <div id="game-container"></div>
+
+  <!-- ================= AVISO DE ORIENTAÇÃO (aparece em modo retrato) ================= -->
+  <div id="rotate-warning" aria-live="polite">
+    <div class="rotate-icon">📱</div>
+    <p>Gire o iPhone para a horizontal</p>
+    <small>Este jogo funciona apenas em modo paisagem</small>
+  </div>
+
+  <!-- ================= TELA DE CARREGAMENTO ================= -->
+  <div id="loading-screen" class="screen active">
+    <h1 class="logo">HORDA<span>DEFENSE</span></h1>
+    <div class="loading-bar"><div id="loading-fill"></div></div>
+    <p id="loading-text">Carregando...</p>
+  </div>
+
+  <!-- ================= MENU PRINCIPAL ================= -->
+  <div id="main-menu" class="screen">
+    <div class="menu-topbar">
+      <div class="currency crystals">💎 <span id="menu-crystals">0</span></div>
+      <div class="currency record">🏆 Recorde: Horda <span id="menu-record">0</span></div>
+    </div>
+
+    <div class="menu-center">
+      <h1 class="logo">HORDA<span>DEFENSE</span></h1>
+
+      <div class="difficulty-selector" role="radiogroup" aria-label="Dificuldade">
+        <button class="diff-btn" data-diff="easy">Fácil</button>
+        <button class="diff-btn" data-diff="normal">Normal</button>
+        <button class="diff-btn" data-diff="hard">Difícil</button>
+      </div>
+
+      <div class="map-selector" id="map-selector" role="radiogroup" aria-label="Mapa">
+        <!-- botões gerados pelo UI.js a partir de js/Maps.js -->
+      </div>
+
+      <div class="menu-buttons">
+        <button id="btn-play" class="btn btn-primary btn-big">▶ JOGAR</button>
+        <button id="btn-shop" class="btn btn-secondary btn-big">🛒 LOJA DE SKINS</button>
+      </div>
+    </div>
+
+    <div class="menu-footer">
+      <button id="btn-settings" class="btn btn-ghost">⚙ Opções</button>
+      <span class="version" id="app-version">v1.1.0</span>
+    </div>
+  </div>
+
+  <!-- ================= LOJA DE SKINS ================= -->
+  <div id="shop-screen" class="screen">
+    <div class="shop-header">
+      <button id="btn-shop-back" class="btn btn-ghost">◀ Voltar</button>
+      <div class="shop-tabs">
+        <button class="tab-btn active" data-tab="bot">🤖 Bots</button>
+        <button class="tab-btn" data-tab="base">🏰 Base</button>
+      </div>
+      <div class="currency crystals">💎 <span id="shop-crystals">0</span></div>
+    </div>
+
+    <div class="shop-body">
+      <!-- Pré-visualização 3D (o ShopScreen.js cria um renderer próprio aqui; arrastar = girar) -->
+      <div id="shop-preview">
+        <div class="preview-hint">Arraste para girar</div>
+      </div>
+
+      <div class="shop-side">
+        <div id="shop-list" class="shop-list"><!-- itens gerados pelo ShopScreen.js --></div>
+        <div class="shop-detail">
+          <h3 id="shop-item-name">—</h3>
+          <p id="shop-item-desc"></p>
+          <button id="btn-shop-action" class="btn btn-primary">Selecionar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= OPÇÕES ================= -->
+  <div id="settings-screen" class="screen modal">
+    <div class="panel">
+      <h2>Opções</h2>
+      <label class="row">Qualidade gráfica
+        <select id="opt-quality">
+          <option value="low">Baixa (economia de bateria)</option>
+          <option value="medium">Média</option>
+          <option value="high">Alta</option>
+        </select>
+      </label>
+      <label class="row">Sons <input type="checkbox" id="opt-sound" /></label>
+      <label class="row">Vibração <input type="checkbox" id="opt-haptics" /></label>
+      <label class="row">Mostrar FPS <input type="checkbox" id="opt-fps" /></label>
+      <div class="row buttons">
+        <button id="btn-export-save" class="btn btn-ghost">Exportar progresso</button>
+        <button id="btn-import-save" class="btn btn-ghost">Importar progresso</button>
+      </div>
+      <button id="btn-reset-save" class="btn btn-danger">Apagar progresso</button>
+      <button id="btn-settings-close" class="btn btn-primary">Fechar</button>
+    </div>
+  </div>
+
+  <!-- ================= HUD DE BATALHA ================= -->
+  <div id="hud" class="hidden">
+
+    <!-- Topo: horda, ouro, base, velocidade, pausa -->
+    <div class="hud-top">
+      <div class="hud-chip">🌊 Horda <span id="hud-wave">1</span></div>
+      <div class="hud-chip gold">🪙 <span id="hud-gold">0</span></div>
+
+      <div class="hud-base">
+        <div class="base-label">🏰 Base Nv <span id="hud-base-level">1</span></div>
+        <div class="bar hp-bar"><div id="hud-base-hp-fill" class="bar-fill"></div></div>
+        <div class="base-hp-text"><span id="hud-base-hp">100</span>/<span id="hud-base-hpmax">100</span></div>
+      </div>
+
+      <div class="hud-chip slots">🤖 <span id="hud-slots">0/2</span></div>
+      <button id="btn-speed" class="btn-hud">1x</button>
+      <button id="btn-pause" class="btn-hud">❚❚</button>
+    </div>
+
+    <!-- Barra de vida do Chefe (visível apenas com boss em campo) -->
+    <div id="boss-bar" class="hidden">
+      <div class="boss-name" id="boss-name">CHEFE</div>
+      <div class="bar boss-hp"><div id="boss-hp-fill" class="bar-fill"></div></div>
+    </div>
+
+    <!-- Botão de iniciar horda (com bônus por adiantar) -->
+    <button id="btn-start-wave" class="btn btn-primary hidden">
+      ▶ Iniciar Horda <small id="start-wave-bonus">+0 🪙</small>
+    </button>
+
+    <!-- Energia dos poderes -->
+    <div class="hud-energy">
+      <div class="bar energy-bar"><div id="hud-energy-fill" class="bar-fill"></div></div>
+    </div>
+
+    <!-- Canto inferior esquerdo: 3 poderes (o --cd vai de 0 a 1 = fração do cooldown restante) -->
+    <div class="hud-powers">
+      <button class="power-btn" id="power-meteor" data-power="meteor" style="--cd:0">
+        <span class="power-icon">☄️</span><span class="power-cost">30⚡</span>
+      </button>
+      <button class="power-btn" id="power-stasis" data-power="stasis" style="--cd:0">
+        <span class="power-icon">❄️</span><span class="power-cost">25⚡</span>
+      </button>
+      <button class="power-btn" id="power-overdrive" data-power="overdrive" style="--cd:0">
+        <span class="power-icon">⚡</span><span class="power-cost">35⚡</span>
+      </button>
+    </div>
+
+    <!-- Canto inferior direito: compra de bots e upgrade da base -->
+    <div class="hud-shop">
+      <button class="bot-btn" data-bot="soldier">
+        <span class="bot-icon">🔫</span><span class="bot-name">Soldado</span><span class="bot-cost">🪙 <b>100</b></span>
+      </button>
+      <button class="bot-btn" data-bot="sniper">
+        <span class="bot-icon">🎯</span><span class="bot-name">Sniper</span><span class="bot-cost">🪙 <b>250</b></span>
+      </button>
+      <button class="bot-btn" data-bot="artillery">
+        <span class="bot-icon">💣</span><span class="bot-name">Artilheiro</span><span class="bot-cost">🪙 <b>400</b></span>
+      </button>
+      <button class="bot-btn upgrade" id="btn-base-upgrade">
+        <span class="bot-icon">🏰</span><span class="bot-name">Base ↑</span><span class="bot-cost">🪙 <b id="base-upgrade-cost">300</b></span>
+      </button>
+    </div>
+
+    <!-- Painel contextual ao tocar num bot já posicionado -->
+    <div id="bot-panel" class="hidden">
+      <div class="bot-panel-title" id="bot-panel-title">Bot Soldado Nv 1</div>
+      <div class="bot-panel-stats" id="bot-panel-stats"></div>
+      <div class="bot-panel-actions">
+        <button id="btn-bot-upgrade" class="btn btn-primary">↑ Evoluir <small id="bot-upgrade-cost"></small></button>
+        <button id="btn-bot-sell" class="btn btn-danger">Vender <small id="bot-sell-value"></small></button>
+        <button id="btn-bot-close" class="btn btn-ghost">✕</button>
+      </div>
+    </div>
+
+    <!-- Dica de mira para o Bombardeio Orbital -->
+    <div id="target-hint" class="hidden">Toque no mapa para lançar o bombardeio — <button id="btn-cancel-target" class="btn-link">cancelar</button></div>
+
+    <div id="fps-counter" class="hidden">-- FPS</div>
+  </div>
+
+  <!-- ================= PAUSA ================= -->
+  <div id="pause-menu" class="screen modal">
+    <div class="panel">
+      <h2>Pausado</h2>
+      <button id="btn-resume" class="btn btn-primary btn-big">Continuar</button>
+      <button id="btn-restart" class="btn btn-secondary">Reiniciar</button>
+      <button id="btn-quit" class="btn btn-ghost">Menu Principal</button>
+    </div>
+  </div>
+
+  <!-- ================= FIM DE JOGO ================= -->
+  <div id="gameover-screen" class="screen modal">
+    <div class="panel">
+      <h2>A Base Caiu!</h2>
+      <p>Você sobreviveu até a <b>Horda <span id="go-wave">0</span></b></p>
+      <p id="go-record" class="hidden">🏆 Novo recorde!</p>
+      <p>💎 Cristais ganhos: <b id="go-crystals">0</b></p>
+      <button id="btn-go-retry" class="btn btn-primary btn-big">Jogar de novo</button>
+      <button id="btn-go-menu" class="btn btn-ghost">Menu Principal</button>
+    </div>
+  </div>
+
+  <!-- Notificações rápidas (toasts) -->
+  <div id="toast-container"></div>
+
+  <!-- Input oculto para importar backup do progresso -->
+  <input type="file" id="import-file" accept="application/json,.json" hidden />
+
+  <!-- ================= REGISTRO DO SERVICE WORKER ================= -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW não registrado:', err));
+      });
+    }
+  </script>
+
+  <!-- ================= PONTO DE ENTRADA DO JOGO ================= -->
+  <!-- Se js/main.js ainda não existir (fase inicial do projeto), mostra um aviso em vez de travar -->
+  <script type="module" src="js/main.js"
+    onerror="document.getElementById('loading-text').textContent='js/main.js ainda não foi criado — arquivos base OK ✔';"></script>
+</body>
+</html>
