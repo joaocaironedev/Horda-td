@@ -8,7 +8,7 @@
    ===================================================================== */
 
 import * as THREE from 'three';
-import { DIFFICULTY, ENEMIES, BOSS, WAVES, BOTS, POWERS, ENERGY_MAX, CRYSTAL_REWARDS } from './config.js';
+import { DIFFICULTY, ENEMIES, BOSS, WAVES, BOTS, POWERS, ENERGY_MAX, START_ENERGY, CRYSTAL_REWARDS } from './config.js';
 import { Enemy, Bot, Projectile, Base, ENEMY_COLOR } from './Entities.js';
 import { Pool } from './World.js';
 import { getBotSkin, getBaseSkin } from './SkinCatalog.js';
@@ -45,7 +45,7 @@ export class Game {
     this.projPool = new Pool(() => new Projectile(), 40);
     this.meteorPool = new Pool(() => new THREE.Mesh(PROJECTILE_GEO.meteor, glowMat(0xff7a1a)), 1);
 
-    this.base = new Base(this.scene, world.basePosition);
+    this.base = new Base(this.scene, world.basePosition, world.baseDir);
     this.base.setSkin(getBaseSkin(save.getEquippedSkin('base')));
 
     this.cooldowns = { meteor: 0, stasis: 0, overdrive: 0 };
@@ -69,13 +69,24 @@ export class Game {
   /* =================================================================
      Início / limpeza
      ================================================================= */
-  start(difficultyKey) {
+  /** Troca o mapa (fora de partida). */
+  loadMap(mapId) {
+    if (this.world.mapId === mapId) return;
+    this.clear();
+    this.world.load(mapId);
+    this.base.place(this.world.basePosition, this.world.baseDir);
+  }
+
+  get mapId() { return this.world.mapId; }
+
+  start(difficultyKey, mapId) {
+    if (mapId) this.loadMap(mapId);
     this.clear();
     this.diffKey = DIFFICULTY[difficultyKey] ? difficultyKey : 'normal';
     this.diff = DIFFICULTY[this.diffKey];
     this.gold = this.diff.startGold;
     this.wave = 0;
-    this.energy = 20;
+    this.energy = START_ENERGY;
     this.kills = 0;
     this.bossesKilled = 0;
     this.crystalsEarned = 0;
@@ -258,7 +269,7 @@ export class Game {
   _spawnEnemy(entry) {
     const n = this.wave;
     let hpMult = this.diff.enemyHp * Math.pow(WAVES.hpGrowth, n - 1);
-    if (entry.kind === 'boss') hpMult *= 1 + 0.35 * (n / WAVES.bossEvery - 1);
+    if (entry.kind === 'boss') hpMult *= 1 + BOSS.growthPerBoss * (n / WAVES.bossEvery - 1);
     const speedMult = this.diff.enemySpeed * (1 + Math.min(0.25, n * 0.01));
     const e = this.enemyPools[entry.kind].get();
     e.spawn(this.world.path, hpMult, speedMult, entry.lateral);
@@ -292,6 +303,7 @@ export class Game {
     this.kills++;
     _v.set(e.pos.x, e.hitY, e.pos.z);
     this.effects.sparks(_v, ENEMY_COLOR[e.kind], e.kind === 'swarm' ? 3 : 6, 4);
+    this.effects.sparks(_v, 0xffd23f, e.kind === 'swarm' ? 1 : 3, 3); // moedinhas
     this.audio.play('kill');
 
     if (e.isBoss) {

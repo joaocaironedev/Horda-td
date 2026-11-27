@@ -279,6 +279,7 @@ export class Bot {
       game.spawnProjectile(this, _v, this.target, this.damage * mult);
       this.recoilT = 1;
       game.audio.play(this.type === 'soldier' ? 'shoot' : this.type === 'sniper' ? 'sniper' : 'launch');
+      game.effects.flash(_v, this.skin.projectile, this.type === 'soldier' ? 0.45 : 0.9);
       if (this.type !== 'soldier') game.effects.sparks(_v, this.skin.projectile, 3, 3);
     }
 
@@ -311,6 +312,7 @@ export class Projectile {
     this.type = def.projectile;
     this.damage = damage;
     this.armorPierce = !!def.armorPierce;
+    this.bossBonus = def.bossBonus || 1;
     this.color = bot.skin.projectile;
     this.trail = bot.skin.trail;
     this.speed = def.projSpeed;
@@ -357,7 +359,8 @@ export class Projectile {
       const step = this.speed * dt;
       if (d <= step + 0.15) {
         if (this.target && this.target.alive) {
-          if (this.target.takeDamage(this.damage, this.armorPierce)) game.killEnemy(this.target);
+          const dmg = this.damage * (this.target.isBoss ? this.bossBonus : 1);
+          if (this.target.takeDamage(dmg, this.armorPierce)) game.killEnemy(this.target);
           game.effects.sparks(this.end, this.color, 2, 3);
         }
         return false;
@@ -382,7 +385,7 @@ export class Projectile {
           this.hit.add(e);
           _v.set(e.pos.x, e.hitY, e.pos.z);
           game.effects.sparks(_v, this.color, 4, 4);
-          if (e.takeDamage(this.damage, true)) game.killEnemy(e);
+          if (e.takeDamage(this.damage * (e.isBoss ? this.bossBonus : 1), true)) game.killEnemy(e);
           if (--this.pierceLeft <= 0) return false;
         }
       }
@@ -403,7 +406,7 @@ export class Projectile {
         const d = Math.hypot(e.pos.x - this.end.x, e.pos.z - this.end.z);
         if (d <= r + e.def.radius * e.def.scale * 0.5) {
           const falloff = 1 - 0.5 * Math.min(1, d / r);
-          if (e.takeDamage(this.damage * falloff, false)) game.killEnemy(e);
+          if (e.takeDamage(this.damage * falloff * (e.isBoss ? this.bossBonus : 1), false)) game.killEnemy(e);
         }
       }
       game.effects.explosion(this.end, r, this.trail, 8);
@@ -418,9 +421,11 @@ export class Projectile {
    Base
    ===================================================================== */
 export class Base {
-  constructor(scene, position) {
+  constructor(scene, position, dir) {
     this.scene = scene;
-    this.position = position.clone();
+    this.position = new THREE.Vector3();
+    this.dir = new THREE.Vector3(1, 0, 0);
+    this.place(position, dir);
     this.group = null;
     this.level = 1;
     this.hpMult = 1;
@@ -438,12 +443,22 @@ export class Base {
   get upgradeCost() { return this.stats.cost; }
   get isMaxLevel() { return this.level >= BASE_LEVELS.length; }
 
+  /** Posiciona a base no fim da trilha, com o portão virado para os monstros. */
+  place(pathEnd, dir) {
+    if (dir) this.dir.copy(dir);
+    this.position.copy(pathEnd).addScaledVector(this.dir, 1.2);
+    if (this.group) {
+      this.group.position.copy(this.position);
+      this.group.rotation.y = Math.atan2(-this.dir.z, this.dir.x);
+    }
+  }
+
   setSkin(skin) {
     if (this.skinId === skin.id && this.group) return;
     if (this.group) this.scene.remove(this.group);
     this.group = makeBase(skin);
     this.group.position.copy(this.position);
-    this.group.position.x += 1.2;
+    this.group.rotation.y = Math.atan2(-this.dir.z, this.dir.x);
     this.scene.add(this.group);
     this.skinId = skin.id;
   }
@@ -488,7 +503,7 @@ export class Base {
     this.group.scale.setScalar(levelScale + pop);
     if (this.hitT > 0) {
       this.hitT = Math.max(0, this.hitT - dt * 4);
-      this.group.position.x = this.position.x + 1.2 + Math.sin(this.time * 70) * this.hitT * 0.15;
+      this.group.position.x = this.position.x + Math.sin(this.time * 70) * this.hitT * 0.15;
     }
   }
 }

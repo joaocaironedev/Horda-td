@@ -57,7 +57,7 @@ async function boot() {
   ui.setLoading(0.35, 'Construindo o mapa...');
   await nextFrame();
 
-  const world = new World(engine, quality);
+  const world = new World(engine, quality, save.getSetting('map'));
   const effects = new Effects(engine.scene);
   ui.setLoading(0.65, 'Invocando monstros...');
   await nextFrame();
@@ -100,7 +100,16 @@ function bindMenu({ ui, game, shop, engine }) {
     });
   });
 
-  on('btn-play', () => game.start(save.getSetting('difficulty')));
+  document.querySelectorAll('.map-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.play('click');
+      save.setSetting('map', btn.dataset.map);
+      game.loadMap(btn.dataset.map);
+      ui.refreshMenu();
+    });
+  });
+
+  on('btn-play', () => game.start(save.getSetting('difficulty'), save.getSetting('map')));
 
   on('btn-shop', () => {
     ui.showScreen('shop-screen');
@@ -153,7 +162,7 @@ function bindMenu({ ui, game, shop, engine }) {
     const diff = game.diffKey;
     game.resume();
     game.quitToMenu();
-    game.start(diff);
+    game.start(diff, game.mapId);
   });
   on('btn-quit', () => {
     game.resume();
@@ -165,7 +174,7 @@ function bindMenu({ ui, game, shop, engine }) {
   on('btn-go-retry', () => {
     const diff = game.diffKey;
     game.quitToMenu();
-    game.start(diff);
+    game.start(diff, game.mapId);
   });
   on('btn-go-menu', () => {
     game.quitToMenu();

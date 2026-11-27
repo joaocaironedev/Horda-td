@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { BOTS, POWERS, ENERGY_MAX, APP_VERSION } from './config.js';
 import { getSkinsByCategory, getSkin } from './SkinCatalog.js';
+import { MAP_LIST } from './Maps.js';
 import { makeBot, makeBase } from './Models.js';
 
 const $ = (id) => document.getElementById(id);
@@ -30,6 +31,16 @@ export class UIManager {
     };
     this.botBtns = [...document.querySelectorAll('.bot-btn[data-bot]')];
     $('app-version').textContent = `v${APP_VERSION}`;
+
+    // Botões de mapa (gerados a partir de js/Maps.js)
+    const ms = $('map-selector');
+    for (const m of MAP_LIST) {
+      const b = document.createElement('button');
+      b.className = 'map-btn';
+      b.dataset.map = m.id;
+      b.textContent = `${m.icon} ${m.name}`;
+      ms.appendChild(b);
+    }
 
     // Preços dos bots e custos de energia vêm do config.js
     for (const btn of this.botBtns) {
@@ -94,6 +105,8 @@ export class UIManager {
     $('menu-crystals').textContent = fmt(this.save.crystals);
     $('menu-record').textContent = this.save.getRecord(diff);
     document.querySelectorAll('.diff-btn').forEach((b) => b.classList.toggle('active', b.dataset.diff === diff));
+    const map = this.save.getSetting('map');
+    document.querySelectorAll('.map-btn').forEach((b) => b.classList.toggle('active', b.dataset.map === map));
   }
 
   openSettings() {

@@ -49,6 +49,7 @@ function createDefaultSave() {
 
     settings: {
       difficulty: 'normal',
+      map: 'forest',
       quality: 'medium',   // low | medium | high
       sound: true,
       haptics: true,
@@ -203,6 +204,7 @@ export class SaveManager {
     }
 
     if (!DIFFICULTIES.includes(s.settings.difficulty)) s.settings.difficulty = 'normal';
+    if (typeof s.settings.map !== 'string' || !s.settings.map) s.settings.map = 'forest';
     if (!['low', 'medium', 'high'].includes(s.settings.quality)) s.settings.quality = 'medium';
     s.settings.gameSpeed = s.settings.gameSpeed === 2 ? 2 : 1;
     s.settings.sound = !!s.settings.sound;

@@ -359,13 +359,18 @@ const TURRETS = {
   }),
 };
 
-/** Geometria dos "pips" de nível (1 a 5 quadradinhos brilhantes na frente da base). */
+/** Geometria dos "pips" de nível: até 5 por fileira, 2 fileiras (nível 1 a 10). */
 function pipsGeo(level, color) {
   return cached(`pips_${level}_${color}`, () => {
     const parts = [];
-    const w = 0.13, gap = 0.05, total = level * w + (level - 1) * gap;
-    for (let i = 0; i < level; i++) {
-      parts.push(P(G.box, color, [-total / 2 + w / 2 + i * (w + gap), 0.36, 0.84], [w, 0.08, 0.04]));
+    const w = 0.12, gap = 0.05;
+    for (let row = 0; row < 2; row++) {
+      const n = Math.max(0, Math.min(5, level - row * 5));
+      if (!n) continue;
+      const total = n * w + (n - 1) * gap;
+      for (let i = 0; i < n; i++) {
+        parts.push(P(G.box, row ? 0xffffff : color, [-total / 2 + w / 2 + i * (w + gap), 0.3 + row * 0.13, 0.86], [w, 0.08, 0.04]));
+      }
     }
     return mergeParts(parts);
   });
@@ -400,7 +405,7 @@ export function makeBot(type, skin) {
 export function setBotLevelVisual(botGroup, level) {
   const { pips, skin, turret } = botGroup.userData;
   pips.geometry = pipsGeo(level, skin.emissive);
-  const s = 1 + (level - 1) * 0.07;
+  const s = 1 + (level - 1) * 0.035;
   turret.scale.setScalar(s);
 }
 
@@ -530,12 +535,126 @@ export function rockGeo() {
   ]));
 }
 
-export function grassTuftGeo() {
-  return cached('grass', () => mergeParts([
-    P(G.cone4, 0x6fbf4a, [0, 0.2, 0], [0.08, 0.4, 0.08], [0, 0, 0.2]),
-    P(G.cone4, 0x5aa83a, [0.12, 0.17, 0.05], [0.07, 0.34, 0.07], [0, 0, -0.3]),
-    P(G.cone4, 0x7fcf55, [-0.1, 0.15, -0.05], [0.07, 0.3, 0.07], [0.2, 0, 0.3]),
+function tuft(key, c1, c2, c3) {
+  return cached(key, () => mergeParts([
+    P(G.cone4, c1, [0, 0.2, 0], [0.08, 0.4, 0.08], [0, 0, 0.2]),
+    P(G.cone4, c2, [0.12, 0.17, 0.05], [0.07, 0.34, 0.07], [0, 0, -0.3]),
+    P(G.cone4, c3, [-0.1, 0.15, -0.05], [0.07, 0.3, 0.07], [0.2, 0, 0.3]),
   ]));
+}
+
+export function grassTuftGeo() { return tuft('grass', 0x6fbf4a, 0x5aa83a, 0x7fcf55); }
+
+/** Decoração por tema. Cada função devolve uma geometria mesclada (cacheada). */
+export const DECOR = {
+  tree: treeGeo,
+  roundTree: roundTreeGeo,
+  rock: rockGeo,
+  grass: grassTuftGeo,
+  dryGrass: () => tuft('dryGrass', 0xc8a85a, 0xb39248, 0xd8bb6c),
+  snowTuft: () => tuft('snowTuft', 0xffffff, 0xdfeaf5, 0xc9d9e8),
+  ashTuft: () => tuft('ashTuft', 0x5a4a44, 0x4a3c38, 0x8a3a1a),
+  flowers: () => cached('flowers', () => mergeParts([
+    P(G.cone4, 0x5aa83a, [0, 0.12, 0], [0.05, 0.25, 0.05]),
+    P(G.sphereLo, 0xff6fa8, [0, 0.28, 0], 0.11),
+    P(G.cone4, 0x5aa83a, [0.22, 0.1, 0.1], [0.05, 0.2, 0.05]),
+    P(G.sphereLo, 0xffe14d, [0.22, 0.23, 0.1], 0.1),
+    P(G.cone4, 0x5aa83a, [-0.18, 0.1, -0.12], [0.05, 0.2, 0.05]),
+    P(G.sphereLo, 0xb18cff, [-0.18, 0.23, -0.12], 0.1),
+    P(G.cone4, 0x5aa83a, [0.05, 0.1, -0.25], [0.05, 0.2, 0.05]),
+    P(G.sphereLo, 0xffffff, [0.05, 0.22, -0.25], 0.09),
+  ])),
+  cactus: () => cached('cactus', () => mergeParts([
+    P(G.cyl6, 0x4f9a46, [0, 0.9, 0], [0.28, 1.8, 0.28]),
+    P(G.sphereLo, 0x4f9a46, [0, 1.8, 0], 0.28),
+    P(G.cyl6, 0x5aab50, [0.45, 1.05, 0], [0.16, 0.6, 0.16]),
+    P(G.cyl6, 0x5aab50, [0.33, 0.8, 0], [0.4, 0.16, 0.16], [0, 0, Math.PI / 2]),
+    P(G.cyl6, 0x5aab50, [-0.42, 1.3, 0], [0.15, 0.55, 0.15]),
+    P(G.cyl6, 0x5aab50, [-0.3, 1.05, 0], [0.36, 0.15, 0.15], [0, 0, Math.PI / 2]),
+    P(G.sphereLo, 0xff6f91, [0, 2.05, 0], 0.1),
+  ])),
+  dryBush: () => cached('dryBush', () => mergeParts([
+    P(G.dodeca, 0x9c8a4a, [0, 0.3, 0], [0.5, 0.35, 0.5]),
+    P(G.dodeca, 0x8a7840, [0.3, 0.25, 0.15], 0.25),
+    P(G.dodeca, 0xb09a58, [-0.25, 0.22, -0.1], 0.22),
+  ])),
+  sandRock: () => cached('sandRock', () => mergeParts([
+    P(G.dodeca, 0xc9965a, [0, 0.5, 0], [0.9, 0.8, 0.75]),
+    P(G.dodeca, 0xb5824a, [0.3, 1.1, 0.1], [0.55, 0.45, 0.5]),
+    P(G.dodeca, 0xd6a668, [-0.6, 0.25, 0.3], 0.35),
+  ])),
+  palm: () => cached('palm', () => {
+    const parts = [P(G.cylTaper, 0x8a6a42, [0, 1.3, 0], [0.16, 2.6, 0.16], [0, 0, 0.12])];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      parts.push(P(G.box, i % 2 ? 0x3f9a3a : 0x52b04a, [Math.sin(a) * 0.7 + 0.15, 2.55, Math.cos(a) * 0.7], [0.35, 0.06, 1.4], [0.35 * Math.cos(a), a, 0.35 * -Math.sin(a)]));
+    }
+    parts.push(P(G.sphereLo, 0x6b4a2a, [0.2, 2.45, 0.1], 0.14));
+    return mergeParts(parts);
+  }),
+  snowPine: () => cached('snowPine', () => mergeParts([
+    P(G.cyl6, 0x5a4030, [0, 0.4, 0], [0.18, 0.8, 0.18]),
+    P(G.cone, 0x2f6a4a, [0, 1.3, 0], [1.0, 1.4, 1.0]),
+    P(G.cone, 0xffffff, [0, 1.62, 0], [0.75, 0.75, 0.75]),
+    P(G.cone, 0x3a7a56, [0, 2.15, 0], [0.7, 1.1, 0.7]),
+    P(G.cone, 0xffffff, [0, 2.45, 0], [0.45, 0.5, 0.45]),
+  ])),
+  snowRock: () => cached('snowRock', () => mergeParts([
+    P(G.dodeca, 0x8e9aa8, [0, 0.35, 0], [0.75, 0.55, 0.65]),
+    P(G.dodeca, 0xffffff, [0, 0.7, 0], [0.6, 0.22, 0.5]),
+    P(G.dodeca, 0x7d8a98, [0.5, 0.2, 0.25], 0.3),
+  ])),
+  iceCrystal: () => cached('iceCrystal', () => mergeParts([
+    P(G.octa, 0xa8e4ff, [0, 0.9, 0], [0.35, 1.0, 0.35]),
+    P(G.octa, 0xc8f0ff, [0.35, 0.55, 0.1], [0.2, 0.6, 0.2], [0, 0, -0.4]),
+    P(G.octa, 0x8fd6ff, [-0.3, 0.5, -0.15], [0.18, 0.55, 0.18], [0.3, 0, 0.35]),
+  ])),
+  deadTree: () => cached('deadTree', () => mergeParts([
+    P(G.cylTaper, 0x2a1e1a, [0, 1.0, 0], [0.18, 2.0, 0.18]),
+    P(G.cyl6, 0x2a1e1a, [0.35, 1.6, 0], [0.07, 0.9, 0.07], [0, 0, -0.8]),
+    P(G.cyl6, 0x2a1e1a, [-0.3, 1.3, 0.1], [0.06, 0.7, 0.06], [0.2, 0, 0.9]),
+    P(G.cyl6, 0x2a1e1a, [0.05, 2.1, -0.2], [0.05, 0.6, 0.05], [-0.6, 0, 0]),
+  ])),
+  obsidian: () => cached('obsidian', () => mergeParts([
+    P(G.octa, 0x1a1418, [0, 0.6, 0], [0.5, 1.1, 0.45], [0.1, 0, 0.1]),
+    P(G.octa, 0x241c22, [0.45, 0.35, 0.2], [0.3, 0.7, 0.3], [0, 0, -0.3]),
+    P(G.dodeca, 0x2a2224, [-0.4, 0.2, -0.2], 0.3),
+  ])),
+  lavaRock: () => cached('lavaRock', () => mergeParts([
+    P(G.dodeca, 0x2a2020, [0, 0.4, 0], [0.75, 0.55, 0.65]),
+    P(G.box, 0xff6a1a, [0, 0.62, 0.3], [0.6, 0.05, 0.08], [0, 0.4, 0]),
+    P(G.box, 0xff8a2a, [0.2, 0.5, -0.3], [0.4, 0.05, 0.06], [0, -0.6, 0]),
+    P(G.dodeca, 0x3a2a26, [0.5, 0.2, 0.3], 0.3),
+  ])),
+};
+
+/** Nuvem low-poly (mesclada). */
+export function cloudGeo(variant = 0) {
+  return cached(`cloud_${variant}`, () => {
+    const rnd = (i) => (Math.sin(i * 12.9898 + variant * 78.233) * 43758.5453) % 1;
+    const parts = [];
+    const n = 4 + (variant % 3);
+    for (let i = 0; i < n; i++) {
+      const r = 1.6 + Math.abs(rnd(i)) * 1.6;
+      parts.push(P(G.dodeca, 0xffffff, [i * 2.2 - n, Math.abs(rnd(i + 9)) * 1.2, (rnd(i + 3)) * 1.5], [r, r * 0.7, r]));
+    }
+    return mergeParts(parts);
+  });
+}
+
+/** Poste de luz à beira da trilha: retorna { post, glow } (geometrias). */
+export function lanternGeo(postColor, glowColor) {
+  return {
+    post: cached(`lantern_post_${postColor}`, () => mergeParts([
+      P(G.cyl6, postColor, [0, 0.12, 0], [0.22, 0.24, 0.22]),
+      P(G.cyl6, postColor, [0, 0.9, 0], [0.07, 1.6, 0.07]),
+      P(G.box, postColor, [0, 1.72, 0], [0.32, 0.06, 0.32]),
+      P(G.cone4, postColor, [0, 2.12, 0], [0.26, 0.22, 0.26], [0, Math.PI / 4, 0]),
+    ])),
+    glow: cached(`lantern_glow_${glowColor}`, () => mergeParts([
+      P(G.box, glowColor, [0, 1.9, 0], [0.22, 0.3, 0.22]),
+    ])),
+  };
 }
 
 /** Portal de onde os monstros saem. */

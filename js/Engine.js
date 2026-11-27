@@ -15,7 +15,8 @@ import { QUALITY, CAMERA } from './config.js';
 export class CameraController {
   constructor(camera) {
     this.camera = camera;
-    this.target = new THREE.Vector3(-1.5, 0, -0.5);
+    this.home = new THREE.Vector3(-1.5, 0, -0.5); // centro do mapa atual
+    this.target = this.home.clone();
     this.goal = this.target.clone();
     this.dist = CAMERA.startDist;
     this.goalDist = this.dist;
@@ -46,15 +47,22 @@ export class CameraController {
     this._clamp();
   }
 
+  /** Define o centro do mapa (usado ao iniciar partida e no menu). */
+  setHome(x, z) {
+    this.home.set(x, 0, z);
+    this.goal.copy(this.home);
+    this._clamp();
+  }
+
   setOrbit(on) {
     this.orbit = on;
+    this.goal.copy(this.home);
     if (on) {
-      this.goal.set(-2, 0, 0);
       this.goalDist = 40;
     } else {
       this.yaw = 0;
-      this.goal.set(-1.5, 0, -0.5);
       this.goalDist = CAMERA.startDist;
+      this._clamp();
     }
   }
 
