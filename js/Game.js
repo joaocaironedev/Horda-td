@@ -247,14 +247,14 @@ export class Game {
     const list = [];
     const isBoss = n % WAVES.bossEvery === 0;
     const gap = Math.max(0.38, 1.0 - n * 0.025);
-    const runners = Math.round((4 + n * 1.3) * (isBoss ? 0.6 : 1));
+    const runners = Math.round((WAVES.runnerBase + n * WAVES.runnerPerWave) * (isBoss ? 0.6 : 1));
     for (let i = 0; i < runners; i++) list.push({ kind: 'runner', t: i * gap, lateral: (Math.random() - 0.5) * 1.0 });
 
-    const tanks = n >= 3 ? Math.floor((n - 1) / 2) : 0;
+    const tanks = n >= WAVES.tankFrom ? Math.floor((n - WAVES.tankFrom) / 2) + 1 : 0;
     for (let i = 0; i < tanks; i++) list.push({ kind: 'tank', t: 2.5 + i * 3.2, lateral: (Math.random() - 0.5) * 0.6 });
 
     const groups = n >= 2 ? 1 + Math.floor(n / 4) : 0;
-    const size = Math.round(7 + n * 1.2);
+    const size = Math.round(WAVES.swarmBase + n * WAVES.swarmPerWave);
     const span = Math.max(4, runners * gap);
     for (let g = 0; g < groups; g++) {
       const t0 = ((g + 1) * span) / (groups + 1);

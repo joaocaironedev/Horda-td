@@ -5,13 +5,13 @@
    (Os mapas ficam em js/Maps.js)
    ===================================================================== */
 
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.1.1';
 
 /* ---------- Dificuldades ---------- */
 export const DIFFICULTY = {
-  easy:   { label: 'Fácil',   enemyHp: 0.75, enemySpeed: 0.9,  goldMult: 1.25, startGold: 400, baseHpMult: 1.3, crystalMult: 0.75 },
-  normal: { label: 'Normal',  enemyHp: 1.0,  enemySpeed: 1.0,  goldMult: 1.0,  startGold: 350, baseHpMult: 1.0, crystalMult: 1.0 },
-  hard:   { label: 'Difícil', enemyHp: 1.4,  enemySpeed: 1.12, goldMult: 0.85, startGold: 300, baseHpMult: 0.8, crystalMult: 1.6 },
+  easy:   { label: 'Fácil',   enemyHp: 0.75, enemySpeed: 0.9,  goldMult: 1.25, startGold: 380, baseHpMult: 1.3, crystalMult: 0.75 },
+  normal: { label: 'Normal',  enemyHp: 1.0,  enemySpeed: 1.0,  goldMult: 1.0,  startGold: 300, baseHpMult: 1.0, crystalMult: 1.0 },
+  hard:   { label: 'Difícil', enemyHp: 1.4,  enemySpeed: 1.12, goldMult: 0.85, startGold: 260, baseHpMult: 0.8, crystalMult: 1.6 },
 };
 
 /* ---------- Monstros ----------
@@ -19,10 +19,10 @@ export const DIFFICULTY = {
    gold/energy: recompensa ao morrer | armor: redução de dano (0-1), ignorada por tiros perfurantes
    radius: raio de colisão | scale: tamanho do modelo */
 export const ENEMIES = {
-  runner: { name: 'Goblin',  hp: 38,   speed: 3.3,  damage: 6,   gold: 15,  energy: 3,  armor: 0,    radius: 0.45, scale: 0.9 },
-  tank:   { name: 'Golem',   hp: 280,  speed: 1.15, damage: 22,  gold: 45,  energy: 6,  armor: 0.3,  radius: 0.85, scale: 1.35 },
-  swarm:  { name: 'Larva',   hp: 16,   speed: 2.4,  damage: 2,   gold: 5,   energy: 1,  armor: 0,    radius: 0.32, scale: 0.6 },
-  boss:   { name: 'Senhor da Horda', hp: 1800, speed: 0.85, damage: 90, gold: 600, energy: 40, armor: 0.2, radius: 1.5, scale: 1.6 },
+  runner: { name: 'Goblin',  hp: 120,  speed: 3.3,  damage: 6,   gold: 10,  energy: 1,   armor: 0,    radius: 0.45, scale: 0.9 },
+  tank:   { name: 'Golem',   hp: 950,  speed: 1.15, damage: 22,  gold: 35,  energy: 3,   armor: 0.3,  radius: 0.85, scale: 1.35 },
+  swarm:  { name: 'Larva',   hp: 45,   speed: 2.4,  damage: 2,   gold: 3,   energy: 0.3, armor: 0,    radius: 0.32, scale: 0.6 },
+  boss:   { name: 'Senhor da Horda', hp: 8000, speed: 0.85, damage: 90, gold: 400, energy: 25, armor: 0.2, radius: 1.5, scale: 1.6 },
 };
 
 /* Habilidades de resistência do chefe */
@@ -32,7 +32,7 @@ export const BOSS = {
   stasisResist: 0.6,     // o chefe sofre 60% da lentidão
   enrageAt: 0.25,        // abaixo de 25% de vida fica furioso
   enrageSpeed: 1.25,
-  growthPerBoss: 0.2,    // cada novo chefe tem +20% de vida extra (além do crescimento da horda)
+  growthPerBoss: 0.3,    // cada novo chefe tem +30% de vida extra (além do crescimento da horda)
   crystals: 10,          // cristais por chefe derrotado (× multiplicador da dificuldade)
 };
 
@@ -41,11 +41,16 @@ export const WAVES = {
   firstPrepTime: 20,     // segundos antes da 1ª horda
   prepTime: 12,          // intervalo entre hordas
   bossEvery: 5,
-  hpGrowth: 1.11,        // vida × 1.11 a cada horda
-  goldGrowth: 0.06,      // ouro por abate +6% a cada horda
+  hpGrowth: 1.17,        // vida × 1.17 a cada horda
+  goldGrowth: 0.02,      // ouro por abate +2% a cada horda
   earlyBonusPerSec: 4,   // bônus por segundo adiantado (+0.5 por horda)
-  clearReward: 50,       // ouro ao concluir horda (+10 por horda)
-  clearRewardPerWave: 10,
+  clearReward: 30,       // ouro ao concluir horda (+5 por horda)
+  clearRewardPerWave: 5,
+  runnerBase: 6,         // goblins na horda 1
+  runnerPerWave: 1.6,    // +goblins por horda
+  swarmBase: 7,          // larvas por enxame
+  swarmPerWave: 1.2,     // +larvas por enxame a cada horda
+  tankFrom: 3,           // golens a partir desta horda
 };
 
 /* ---------- Bots aliados ----------
@@ -76,7 +81,7 @@ export const BOT_LEVELS = {
   damagePerLevel: 0.35,  // +35% de dano por nível
   rangePerLevel: 0.04,   // +4% de alcance
   ratePerLevel: 0.08,    // +8% cadência
-  upgradeCostMult: 0.6,  // custo do upgrade = custo × 0.6 × nível atual
+  upgradeCostMult: 1.2,  // custo do upgrade = custo × 1.2 × nível atual
   sellRefund: 0.6,       // devolve 60% do total investido
 };
 
@@ -100,11 +105,11 @@ export const BASE_UPGRADE_HEAL = 0.3; // recupera 30% da vida máxima ao subir d
 /* ---------- Poderes ----------
    cooldown: tempo de recarga (s) | energy: custo de energia */
 export const ENERGY_MAX = 100;
-export const START_ENERGY = 50;
+export const START_ENERGY = 40;
 export const POWERS = {
-  meteor:    { name: 'Bola de Fogo Orbital', energy: 20, cooldown: 5, radius: 6.5, damage: 750, damagePerWave: 100, fallTime: 0.6 },
-  stasis:    { name: 'Campo de Estase',      energy: 15, cooldown: 5, duration: 5, slow: 0.7 },
-  overdrive: { name: 'Sobrecarga',           energy: 25, cooldown: 5, duration: 8, mult: 2 },
+  meteor:    { name: 'Bola de Fogo Orbital', energy: 40, cooldown: 5, radius: 6.5, damage: 750, damagePerWave: 100, fallTime: 0.6 },
+  stasis:    { name: 'Campo de Estase',      energy: 30, cooldown: 5, duration: 5, slow: 0.7 },
+  overdrive: { name: 'Sobrecarga',           energy: 45, cooldown: 5, duration: 8, mult: 2 },
 };
 
 /* ---------- Cristais no fim da partida ---------- */
